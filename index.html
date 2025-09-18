@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MySearch - Pencarian Google Style</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #fff;
+      color: #202124;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 60px 20px 30px;
+    }
+
+    header h1 {
+      font-size: 48px;
+      font-weight: bold;
+      margin: 0;
+      background: linear-gradient(90deg, #4285f4, #ea4335, #fbbc05, #34a853);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Container pencarian */
+    .search-container {
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto 30px;
+      padding: 0 15px;
+      box-sizing: border-box;
+    }
+
+    /* Search bar */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      padding: 12px 20px;
+      border-radius: 50px;
+      box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+      transition: box-shadow 0.2s ease;
+      width: 100%; /* Agar search bar penuh lebar container */
+      box-sizing: border-box;
+    }
+
+    .search-bar:hover,
+    .search-bar:focus-within {
+      box-shadow: 0 1px 8px rgba(32,33,36,0.35);
+    }
+
+    /* SVG Icon */
+    .search-icon {
+      width: 22px;
+      height: 22px;
+      margin-right: 12px;
+      fill: #9aa0a6;
+      flex-shrink: 0;
+    }
+
+    /* Override Google CSE box */
+    .gsc-control-cse {
+      background: none !important;
+      border: none !important;
+      padding: 0 !important;
+    }
+
+    .gsc-input-box {
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+
+    .gcse-searchbox-only {
+      width: 100% !important;
+      box-sizing: border-box;
+    }
+
+    input.gsc-input {
+      width: 100% !important;
+      white-space: nowrap;  /* Supaya tetap satu baris, tapi bisa scroll horizontal */
+      overflow-x: auto;
+      box-sizing: border-box;
+      font-size: 18px !important;
+    }
+
+    /* Hide default Google buttons */
+    .gsc-search-button,
+    .gsst_b {
+      display: none !important;
+    }
+
+    /* Container hasil pencarian */
+    .results {
+      margin-top: 20px;
+      width: 100%;
+      max-width: 900px;
+      padding: 0 20px 40px;
+      box-sizing: border-box;
+    }
+
+    /* Footer styling */
+    footer {
+      margin-top: auto;
+      padding: 20px;
+      width: 100%;
+      max-width: 900px;
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      border-top: 1px solid #ddd;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 32px;
+      }
+      .search-bar {
+        padding: 10px 15px;
+      }
+      input.gsc-input {
+        font-size: 16px !important;
+      }
+      .results {
+        padding: 0 10px 30px;
+      }
+      .search-container {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <h1>MySearch</h1>
+  </header>
+
+  <!-- Search bar -->
+  <div class="search-container">
+    <div class="search-bar">
+      <svg class="search-icon" focusable="false" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15.5 14h-.79l-.28-.27
+          A6.471 6.471 0 0016 9.5
+          6.5 6.5 0 109.5 16
+          c1.61 0 3.09-.59 4.23-1.57l.27.28v.79
+          l5 4.99L20.49 19l-4.99-5zm-6 0
+          C8.01 14 6 11.99 6 9.5
+          S8.01 5 10.5 5
+          15 7.01 15 9.5
+          12.99 14 10.5 14z">
+        </path>
+      </svg>
+
+      <!-- Google CSE Search Box -->
+      <div class="gcse-searchbox-only" data-newWindow="false"></div>
+    </div>
+  </div>
+
+  <!-- Search results -->
+  <div class="results">
+    <div class="gcse-searchresults-only"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    © 2025 MySearch. All rights reserved by M. Yoga Apriadi.
+  </footer>
+
+  <!-- Script untuk override buka link di tab yang sama -->
+  <script>
+    window.__gcse = {
+      callback: function() {
+        const resultsContainer = document.querySelector('.gcse-searchresults-only');
+        if (!resultsContainer) return;
+
+        // MutationObserver hapus target="_blank" dan rel dari link hasil pencarian
+        const observer = new MutationObserver(() => {
+          const links = resultsContainer.querySelectorAll('a[target="_blank"]');
+          links.forEach(link => {
+            link.removeAttribute('target');
+            link.removeAttribute('rel');
+          });
+        });
+        observer.observe(resultsContainer, { childList: true, subtree: true });
+
+        // Pasang event listener klik di fase capture supaya intercept sebelum handler Google CSE
+        resultsContainer.addEventListener('click', function(event) {
+          let target = event.target;
+          while (target && target !== resultsContainer && target.tagName !== 'A') {
+            target = target.parentElement;
+          }
+          if (target && target.tagName === 'A') {
+            event.preventDefault(); // cegah buka tab baru
+            window.location.href = target.href; // buka di tab yang sama
+          }
+        }, true); // <-- 'true' untuk fase capture
+      }
+    };
+  </script>
+
+  <!-- Google CSE script -->
+  <script async src="https://cse.google.com/cse.js?cx=01dc83d807436414e"></script>
+</body>
+</html>
